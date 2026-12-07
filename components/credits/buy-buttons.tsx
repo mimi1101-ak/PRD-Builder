@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import { Button } from "@/components/ui/button";
@@ -13,11 +14,19 @@ type Prepared = { orderId: string; orderName: string; amount: number; customerKe
 
 export function BuyButtons({ next }: { next: string }) {
   const [pending, setPending] = useState<ProductKey | null>(null);
+  // 결제 전 구매조건 확인 동의 (전자상거래법 제8조: 결제 전에 주문 내용을 확인받는다)
+  const [agreed, setAgreed] = useState(false);
+  const agreeRef = useRef<HTMLInputElement>(null);
   const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY;
 
   async function buy(product: ProductKey) {
     if (!clientKey) {
       toast.error("결제 키(NEXT_PUBLIC_TOSS_CLIENT_KEY)가 설정되지 않았어요.");
+      return;
+    }
+    if (!agreed) {
+      toast.error("구매조건을 확인하고 결제 진행에 동의해 주세요.");
+      agreeRef.current?.focus();
       return;
     }
     setPending(product);
@@ -63,6 +72,36 @@ export function BuyButtons({ next }: { next: string }) {
           결제를 준비하고 있어요. 지금은 크레딧을 구매할 수 없어요.
         </p>
       )}
+      <label className="mb-5 flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm has-checked:border-foreground">
+        <input
+          ref={agreeRef}
+          type="checkbox"
+          checked={agreed}
+          onChange={(e) => setAgreed(e.target.checked)}
+          aria-label="구매조건 확인 및 결제 진행 동의 (필수)"
+          className="peer sr-only"
+        />
+        <span className="mt-0.5 grid size-4 shrink-0 place-items-center border border-muted-foreground peer-checked:border-foreground peer-checked:bg-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-foreground/30">
+          <Check className="size-3 text-background" strokeWidth={3} />
+        </span>
+        <span>
+          <span className="font-medium">구매조건 확인 및 결제 진행 동의 (필수)</span>
+          <span className="mt-1 block leading-6 text-muted-foreground">
+            상품, 금액, 크레딧 사용 기한, 환불 조건을 확인했으며 결제 진행에 동의해요.{" "}
+            <Link href="/pricing" target="_blank" className="whitespace-nowrap underline underline-offset-4 hover:text-foreground">
+              요금 안내
+            </Link>{" "}
+            ·{" "}
+            <Link href="/terms" target="_blank" className="whitespace-nowrap underline underline-offset-4 hover:text-foreground">
+              이용약관
+            </Link>{" "}
+            ·{" "}
+            <Link href="/refund" target="_blank" className="whitespace-nowrap underline underline-offset-4 hover:text-foreground">
+              환불정책
+            </Link>
+          </span>
+        </span>
+      </label>
       <div className="grid gap-4 sm:grid-cols-3">
         {(Object.keys(PRODUCTS) as ProductKey[]).map((key) => {
           const p = PRODUCTS[key];
