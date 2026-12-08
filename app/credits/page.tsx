@@ -6,6 +6,7 @@ import { LoginButtons } from "@/components/login-buttons";
 import { SiteFooter } from "@/components/site-footer";
 import { PRD_PREVIEW_SECTIONS, REWRITES_PER_CREDIT } from "@/lib/domain";
 import { PRIVATE_ROBOTS } from "@/lib/site";
+import { payappConfigured } from "@/lib/env";
 
 export const metadata = { title: "크레딧", robots: PRIVATE_ROBOTS };
 
@@ -29,6 +30,7 @@ const PAYMENT_STATUS: Record<string, string> = {
   done: "완료",
   failed: "실패",
   canceled: "취소",
+  partially_canceled: "부분 취소",
 };
 
 export default async function CreditsPage(props: PageProps<"/credits">) {
@@ -58,7 +60,7 @@ export default async function CreditsPage(props: PageProps<"/credits">) {
     supabase
       .from("payments")
       .select("order_id, amount, credits_added, status, created_at")
-      .in("status", ["done", "canceled"])
+      .in("status", ["done", "canceled", "partially_canceled"])
       .order("created_at", { ascending: false })
       .limit(10),
     // 사용 기한이 있는 남은 크레딧 (기한 없는 크레딧은 expires_at 이 비어 있어 빠진다)
@@ -113,7 +115,7 @@ export default async function CreditsPage(props: PageProps<"/credits">) {
         </div>
 
         <h2 className="mb-4 mt-12 font-display text-[26px] font-light tracking-[-0.03em]">충전하기</h2>
-        <BuyButtons next={next} />
+        <BuyButtons next={next} ready={payappConfigured()} />
 
         <div className="mt-8 space-y-1 border-t pt-5 text-sm leading-6 text-muted-foreground">
           <p>
@@ -128,10 +130,7 @@ export default async function CreditsPage(props: PageProps<"/credits">) {
             <b className="text-foreground">무료</b>: MOMO와의 인터뷰는 무제한이고, PRD 앞부분(1~{PRD_PREVIEW_SECTIONS}장)은 바로 볼 수
             있어요.
           </p>
-          <p className="mt-1">
-            결제는 토스페이먼츠로 안전하게 처리돼요.
-            {process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY?.startsWith("test_") && " 현재 테스트 모드에서는 실제 돈이 나가지 않아요."}
-          </p>
+          <p className="mt-1">결제는 결제대행사 페이앱으로 안전하게 처리돼요. 카드 번호는 dot.PRD가 받거나 저장하지 않아요.</p>
           <p className="mt-1">
             쓰지 않은 크레딧은 결제 후 7일 이내면 수수료 없이, 그 뒤에도 사용 기한 안이면 10% 수수료를 빼고 환불돼요. 이미 쓴
             크레딧은 환불되지 않아요.{" "}

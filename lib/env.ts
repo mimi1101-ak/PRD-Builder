@@ -26,8 +26,32 @@ export function supabaseSecretKey() {
   return required("SUPABASE_SECRET_KEY", process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-export function tossSecretKey() {
-  return required("TOSS_SECRET_KEY", process.env.TOSS_SECRET_KEY);
+// 페이앱(PayApp) 판매자 연동 정보 — 판매자 관리 사이트 "설정" > "연동 정보". 모두 서버 전용 (NEXT_PUBLIC_ 금지)
+export function payappUserId() {
+  return required("PAYAPP_USERID", process.env.PAYAPP_USERID);
+}
+
+export function payappLinkKey() {
+  return required("PAYAPP_LINKKEY", process.env.PAYAPP_LINKKEY);
+}
+
+export function payappLinkVal() {
+  return required("PAYAPP_LINKVAL", process.env.PAYAPP_LINKVAL);
+}
+
+// "결제 KEY"(requestkey): 결제통보 hash 검증과 결제 취소 요청 서명에 쓴다
+export function payappRequestKey() {
+  return required("PAYAPP_REQUESTKEY", process.env.PAYAPP_REQUESTKEY);
+}
+
+// 결제에 필요한 값이 모두 있는지 (없으면 크레딧 화면이 "결제 준비 중"으로 보인다)
+export function payappConfigured() {
+  return Boolean(
+    process.env.PAYAPP_USERID &&
+      process.env.PAYAPP_LINKKEY &&
+      process.env.PAYAPP_LINKVAL &&
+      process.env.PAYAPP_REQUESTKEY,
+  );
 }
 
 export const CHAT_MODEL = process.env.ANTHROPIC_CHAT_MODEL || "claude-haiku-4-5";

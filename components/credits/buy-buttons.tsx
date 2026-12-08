@@ -4,24 +4,31 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { BEST_PRODUCT, PRODUCTS, type ProductKey } from "@/lib/domain";
 import { readJsonError } from "@/lib/ndjson";
+import { formatPhone, normalizePhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
-type Prepared = { orderId: string; orderName: string; amount: number; customerKey: string };
-
-export function BuyButtons({ next }: { next: string }) {
+// ready: 서버에 페이앱 연동 값이 모두 있는지 (없으면 "결제 준비 중")
+export function BuyButtons({ next, ready }: { next: string; ready: boolean }) {
   const [pending, setPending] = useState<ProductKey | null>(null);
   // 결제 전 구매조건 확인 동의 (전자상거래법 제8조: 결제 전에 주문 내용을 확인받는다)
   const [agreed, setAgreed] = useState(false);
   const agreeRef = useRef<HTMLInputElement>(null);
-  const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY;
+  // 페이앱 결제 요청에 꼭 필요한 구매자 휴대폰 번호
+  const [phone, setPhone] = useState("");
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const phoneValid = normalizePhone(phone) !== null;
+  const phoneError = phoneTouched && phone !== "" && !phoneValid;
 
   async function buy(product: ProductKey) {
-    if (!clientKey) {
-      toast.error("결제 키(NEXT_PUBLIC_TOSS_CLIENT_KEY)가 설정되지 않았어요.");
+    if (!phoneValid) {
+      setPhoneTouched(true);
+      toast.error("휴대폰 번호를 010-1234-5678 형식으로 입력해 주세요.");
+      phoneRef.current?.focus();
       return;
     }
     if (!agreed) {
@@ -31,52 +38,62 @@ export function BuyButtons({ next }: { next: string }) {
     }
     setPending(product);
     try {
-      // 1) 서버에 주문 기록 (금액은 서버가 정함)
+      // 서버가 주문을 기록하고 페이앱에 결제를 요청한다 (금액은 서버가 정함) → 돌려받은 결제창 주소로 이동
       const res = await fetch("/api/payments/prepare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product }),
+        body: JSON.stringify({ product, phone, next }),
       });
       if (!res.ok) {
-        toast.error((await readJsonError(res)).message);
+        const { message, code } = await readJsonError(res);
+        console.error("[payments] 결제 요청 실패", code, message);
+        toast.error(message);
         setPending(null);
         return;
       }
-      const order = (await res.json()) as Prepared;
-
-      // 2) 토스 결제창 열기 → 성공하면 successUrl 로 이동해 서버가 승인
-      const toss = await loadTossPayments(clientKey);
-      const payment = toss.payment({ customerKey: order.customerKey });
-      const back = encodeURIComponent(next);
-      await payment.requestPayment({
-        method: "CARD",
-        amount: { currency: "KRW", value: order.amount },
-        orderId: order.orderId,
-        orderName: order.orderName,
-        successUrl: `${window.location.origin}/credits/success?next=${back}`,
-        failUrl: `${window.location.origin}/credits/fail?next=${back}`,
-        card: { useEscrow: false, flowMode: "DEFAULT", useCardPoint: false, useAppCardOnly: false },
-      });
+      const { payUrl } = (await res.json()) as { payUrl: string };
+      window.location.assign(payUrl);
     } catch (err) {
       setPending(null);
-      // 사용자가 결제창을 닫은 경우는 오류가 아니다
-      const { code, message } = (err ?? {}) as { code?: string; message?: string };
-      if (code === "USER_CANCEL") return;
-      // 원인을 알 수 있게 전체 오류를 남기고, 토스트에도 코드와 내용을 보여 준다
       console.error("[payments] 결제 요청 실패", err);
-      toast.error("결제를 시작하지 못했어요. 다시 시도해 주세요.", {
-        description: `${code ?? "UNKNOWN"}: ${message ?? String(err)}`,
-      });
+      toast.error("결제를 시작하지 못했어요. 다시 시도해 주세요.");
     }
   }
 
   return (
     <div>
-      {!clientKey && (
+      {!ready && (
         <p className="mb-5 rounded-2xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-2">
           결제를 준비하고 있어요. 지금은 크레딧을 구매할 수 없어요.
         </p>
       )}
+      <div className="mb-4 rounded-2xl border px-4 py-3.5">
+        <label htmlFor="buyer-phone" className="text-sm font-medium">
+          휴대폰 번호 (필수)
+        </label>
+        <Input
+          ref={phoneRef}
+          id="buyer-phone"
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          value={phone}
+          onChange={(e) => setPhone(formatPhone(e.target.value))}
+          onBlur={() => setPhoneTouched(true)}
+          placeholder="010-1234-5678"
+          aria-invalid={phoneError}
+          aria-describedby="buyer-phone-help"
+          className="mt-2 h-11 max-w-xs rounded-xl px-3.5"
+        />
+        {phoneError && <p className="mt-1.5 text-sm text-destructive">010-1234-5678 형식으로 입력해 주세요.</p>}
+        <p id="buyer-phone-help" className="mt-2 text-[13px] leading-5 text-muted-foreground">
+          수집 목적: 결제대행사 페이앱에 결제를 요청하고 결제창에서 결제를 확인하는 데 써요. 페이앱에만 전달하고 dot.PRD는
+          저장하지 않아요.{" "}
+          <Link href="/privacy" target="_blank" className="whitespace-nowrap underline underline-offset-4 hover:text-foreground">
+            개인정보처리방침
+          </Link>
+        </p>
+      </div>
       <label className="mb-5 flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm has-checked:border-foreground">
         <input
           ref={agreeRef}
@@ -125,13 +142,13 @@ export function BuyButtons({ next }: { next: string }) {
               <p className="mt-1 text-sm text-muted-foreground">사용 기한: 결제일로부터 12개월</p>
               <Button
                 onClick={() => buy(key)}
-                disabled={pending !== null || !clientKey}
+                disabled={pending !== null || !ready}
                 variant={best ? "default" : "outline"}
                 size="lg"
                 className="mt-6 w-full"
               >
                 {pending === key && <Loader2 className="animate-spin" />}
-                {clientKey ? `${p.credits}건 결제하기` : "결제 준비 중"}
+                {ready ? `${p.credits}건 결제하기` : "결제 준비 중"}
               </Button>
             </div>
           );

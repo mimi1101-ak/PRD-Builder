@@ -3,6 +3,7 @@ import { getViewer } from "@/lib/access";
 import { isAdmin } from "@/lib/admin";
 import { loadRecentGrants } from "@/lib/admin-grants";
 import { AdminTools } from "@/components/admin/admin-tools";
+import { PaymentCancelTool } from "@/components/admin/payment-cancel-tool";
 
 export const metadata = { title: "개발자 도구", robots: { index: false, follow: false } };
 
@@ -40,6 +41,7 @@ export default async function AdminPage() {
       </div>
 
       <AdminTools initialGrants={grants} />
+      <PaymentCancelTool />
     </main>
   );
 }

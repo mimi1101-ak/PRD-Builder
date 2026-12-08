@@ -12,7 +12,7 @@
 - Tailwind CSS 4 + shadcn/ui (radix-nova), 아이콘 lucide-react
 - Supabase (Postgres + Auth: 구글·카카오), `@supabase/ssr`
 - Anthropic API: 질문 `claude-haiku-4-5`(빠르고 쌈), 문서 `claude-opus-5-5`(상위 모델, 서버 측 fallback 사용)
-- 토스페이먼츠 결제창 SDK v2 (일반결제, 테스트 모드)
+- 페이앱(PayApp) REST API (서버에서 결제 요청 → 결제창 이동, 결제통보로 크레딧 지급) — `lib/payapp.ts`
 
 ## 폴더 구조
 - `app/` 화면과 API 라우트 (`app/api/*`)
@@ -24,7 +24,7 @@
 ## 작업 규칙
 - 한 번에 한 단계만 작업한다. 코드를 고치기 전에 무엇을 왜 바꿀지 계획부터 설명한다.
 - 요청하지 않은 기능·파일을 만들지 않는다.
-- 비밀 값(Anthropic·토스 시크릿·Supabase secret 키)은 `.env.local` 에만 두고, 브라우저 코드에서 쓰지 않는다. 서버 전용 모듈은 `import "server-only"`.
+- 비밀 값(Anthropic·페이앱 연동 정보·Supabase secret 키)은 `.env.local` 에만 두고, 브라우저 코드에서 쓰지 않는다. 서버 전용 모듈은 `import "server-only"`.
 - 크레딧·결제·문서·대화 쓰기는 서버(service_role)에서만. 크레딧 변경은 `supabase/migrations` 의 SQL 함수로 원자적으로 처리한다.
 - 모든 테이블 RLS 유지. 새 테이블을 만들면 RLS와 정책도 함께 만든다.
 - 사용자는 비전공자다. 화면 문구와 설명에서 개발 용어에는 한 줄 풀이를 붙인다.
