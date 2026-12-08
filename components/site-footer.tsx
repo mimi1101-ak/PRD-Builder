@@ -26,6 +26,16 @@ export function SiteFooter() {
           {BUSINESS_FIELDS.map((f) => (
             <span key={f.label} className="break-keep">
               {f.label} {f.value}
+              {f.verifyUrl && (
+                <a
+                  href={f.verifyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-1.5 underline underline-offset-2 hover:text-foreground"
+                >
+                  사업자정보확인
+                </a>
+              )}
             </span>
           ))}
         </p>

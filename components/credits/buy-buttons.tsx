@@ -58,10 +58,15 @@ export function BuyButtons({ next }: { next: string }) {
         card: { useEscrow: false, flowMode: "DEFAULT", useCardPoint: false, useAppCardOnly: false },
       });
     } catch (err) {
-      // 사용자가 결제창을 닫은 경우 포함
-      const code = (err as { code?: string })?.code;
-      if (code !== "USER_CANCEL") toast.error("결제를 시작하지 못했어요. 다시 시도해 주세요.");
       setPending(null);
+      // 사용자가 결제창을 닫은 경우는 오류가 아니다
+      const { code, message } = (err ?? {}) as { code?: string; message?: string };
+      if (code === "USER_CANCEL") return;
+      // 원인을 알 수 있게 전체 오류를 남기고, 토스트에도 코드와 내용을 보여 준다
+      console.error("[payments] 결제 요청 실패", err);
+      toast.error("결제를 시작하지 못했어요. 다시 시도해 주세요.", {
+        description: `${code ?? "UNKNOWN"}: ${message ?? String(err)}`,
+      });
     }
   }
 

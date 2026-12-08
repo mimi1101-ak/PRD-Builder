@@ -4,18 +4,21 @@ export const BUSINESS = {
   name: "미야 스튜디오 (MIYA STUDIO)",
   owner: "양준영",
   registrationNo: "308-10-69260",
-  mailOrderNo: "", // 통신판매업 신고번호: 신고 후 채운다
+  mailOrderNo: "제2026-충북청주-2913호", // 통신판매업 신고번호
+  // 공정거래위원회 사업자정보 공개 페이지 (wrkr_no = 사업자등록번호 숫자만)
+  verifyUrl: "https://www.ftc.go.kr/bizCommPop.do?wrkr_no=3081069260",
   address: "충청북도 청주시 청원구 수암로88번길 13, 201호(우암동)",
   phone: "010-3743-8751",
   email: "heeyoung1101yang@naver.com",
   hosting: "Vercel Inc.", // 호스팅 제공자 (전자상거래법 시행령 표시 항목)
 } as const;
 
-export const BUSINESS_FIELDS: { label: string; value: string }[] = [
+// verifyUrl 이 있으면 푸터에서 값 옆에 "사업자정보확인" 링크를 붙인다.
+export const BUSINESS_FIELDS: { label: string; value: string; verifyUrl?: string }[] = [
   { label: "상호", value: BUSINESS.name },
   { label: "대표자", value: BUSINESS.owner },
   { label: "사업자등록번호", value: BUSINESS.registrationNo },
-  { label: "통신판매업 신고번호", value: BUSINESS.mailOrderNo },
+  { label: "통신판매업신고", value: BUSINESS.mailOrderNo, verifyUrl: BUSINESS.verifyUrl },
   { label: "주소", value: BUSINESS.address },
   { label: "전화", value: BUSINESS.phone },
   { label: "이메일", value: BUSINESS.email },

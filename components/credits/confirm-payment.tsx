@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CircleCheck, CircleX, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { readJsonError } from "@/lib/ndjson";
@@ -29,6 +30,7 @@ export function ConfirmPayment({
       : { kind: "loading" },
   );
   const started = useRef(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (started.current) return;
@@ -52,11 +54,13 @@ export function ConfirmPayment({
           creditsAdded: data.creditsAdded,
           already: !!data.alreadyProcessed,
         });
+        // 헤더(서버 컴포넌트)의 크레딧 숫자를 새로고침 없이 다시 그린다
+        router.refresh();
       } catch {
         setState({ kind: "error", message: "연결이 끊겼어요. 새로고침하면 다시 확인해요 (중복 결제되지 않아요)." });
       }
     })();
-  }, [paymentKey, orderId, amount, missing]);
+  }, [paymentKey, orderId, amount, missing, router]);
 
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-16">

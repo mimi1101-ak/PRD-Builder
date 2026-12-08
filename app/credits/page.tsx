@@ -10,6 +10,19 @@ import { PRIVATE_ROBOTS } from "@/lib/site";
 export const metadata = { title: "크레딧", robots: PRIVATE_ROBOTS };
 
 type PaymentRow = { order_id: string; amount: number; credits_added: number; status: string; created_at: string };
+type DatedLotRow = { remaining: number; expires_at: string };
+
+// 가장 빠른 만료일: 기한이 가장 가까운 유료 크레딧이 몇 건이고 언제까지인지 (supabase/migrations/20261208000000_credit_lots.sql)
+// expires_at 은 다음 날 0시(한국 시간)라, 바로 그 전 순간의 날짜가 마지막으로 쓸 수 있는 날이다.
+function soonestExpiry(lots: DatedLotRow[] | null) {
+  if (!lots || lots.length === 0) return null;
+  const at = lots[0].expires_at;
+  const count = lots.filter((l) => l.expires_at === at).reduce((sum, l) => sum + l.remaining, 0);
+  const lastDay = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "long" }).format(
+    new Date(Date.parse(at) - 1),
+  );
+  return { count, lastDay };
+}
 
 const PAYMENT_STATUS: Record<string, string> = {
   ready: "결제 대기",
@@ -40,7 +53,7 @@ export default async function CreditsPage(props: PageProps<"/credits">) {
   }
 
   const supabase = await createClient();
-  const [{ data: profile }, { data: payments }] = await Promise.all([
+  const [{ data: profile }, { data: payments }, { data: datedLots }] = await Promise.all([
     supabase.from("profiles").select("credits, is_admin").eq("id", viewer.userId).maybeSingle(),
     supabase
       .from("payments")
@@ -48,7 +61,17 @@ export default async function CreditsPage(props: PageProps<"/credits">) {
       .in("status", ["done", "canceled"])
       .order("created_at", { ascending: false })
       .limit(10),
+    // 사용 기한이 있는 남은 크레딧 (기한 없는 크레딧은 expires_at 이 비어 있어 빠진다)
+    supabase
+      .from("credit_lots")
+      .select("remaining, expires_at")
+      .gt("remaining", 0)
+      .gt("expires_at", new Date().toISOString())
+      .order("expires_at", { ascending: true })
+      .limit(50),
   ]);
+  const credits = profile?.credits ?? 0;
+  const expiry = profile?.is_admin ? null : soonestExpiry(datedLots as DatedLotRow[] | null);
 
   return (
     <>
@@ -65,10 +88,21 @@ export default async function CreditsPage(props: PageProps<"/credits">) {
                 <p className="mt-3 text-sm text-muted-foreground">개발자 계정은 크레딧 없이 모든 기능을 쓸 수 있어요.</p>
               </>
             ) : (
-              <p className="mt-2 font-display text-7xl font-extralight leading-none tracking-[-0.05em]">
-                {profile?.credits ?? 0}
-                <span className="ml-2 font-sans text-lg font-normal tracking-normal text-muted-foreground">건</span>
-              </p>
+              <>
+                <p className="mt-2 font-display text-7xl font-extralight leading-none tracking-[-0.05em]">
+                  {credits}
+                  <span className="ml-2 font-sans text-lg font-normal tracking-normal text-muted-foreground">건</span>
+                </p>
+                {expiry && (
+                  <div className="mt-3 text-sm text-muted-foreground">
+                    <p>
+                      가장 빠른 만료일: <b className="font-medium text-foreground">{expiry.lastDay}</b>
+                      {expiry.count < credits && ` (${expiry.count}건)`} · 이날까지 쓸 수 있어요
+                    </p>
+                    <p className="mt-0.5">만료일이 가까운 크레딧부터 먼저 쓰고, 만료일이 지난 크레딧은 쓸 수 없어요.</p>
+                  </div>
+                )}
+              </>
             )}
           </div>
           {next !== "/credits" && (

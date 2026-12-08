@@ -88,13 +88,18 @@ async function handlePOST(request: Request) {
     return jsonError(500, "프로젝트를 만들지 못했어요. 다시 시도해 주세요.");
   }
 
-  // 보관 기간이 지난 데이터 정리 (개인정보처리방침: 로그인 안 한 프로젝트 30일, 로그인 기록 3개월).
-  // 하루 한 번, 응답을 보낸 뒤에 한다 (supabase/migrations/20261028300000_cleanup_expired_data.sql)
+  // 보관 기간이 지난 데이터 정리 (개인정보처리방침: 로그인 안 한 프로젝트 30일, 로그인 기록 3개월)와
+  // 사용 기한(이용약관 제7조 3항: 유료 크레딧은 결제일로부터 12개월)이 지난 크레딧 정리.
+  // 하루 한 번, 응답을 보낸 뒤에 한다 (supabase/migrations/20261028300000_cleanup_expired_data.sql, 20261208000000_credit_lots.sql)
   after(async () => {
     if (!(await hitRateLimit("cleanup:daily", 1, "1 day"))) return;
     const { data, error: cleanupError } = await admin.rpc("cleanup_expired_data");
     if (cleanupError) console.error("[cleanup] failed", cleanupError.message);
     else console.log("[cleanup]", data);
+
+    const { data: expired, error: expireError } = await admin.rpc("expire_credits");
+    if (expireError) console.error("[credits] expire failed", expireError.message);
+    else console.log("[credits] expired", expired);
   });
 
   return Response.json({ id: project.id });

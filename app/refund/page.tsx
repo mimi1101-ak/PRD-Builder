@@ -1,5 +1,6 @@
 import { Markdown } from "@/components/markdown";
 import { SiteFooter } from "@/components/site-footer";
+import { BUSINESS } from "@/lib/business";
 import { publicPageMetadata } from "@/lib/site";
 
 export const metadata = publicPageMetadata({
@@ -22,7 +23,7 @@ dot.PRD의 크레딧은 「전자상거래 등에서의 소비자보호에 관�
 
 ## 2. 환불이 되지 않는 경우
 - 결제일로부터 7일이 지난 크레딧
-- 사용 기한(결제일로부터 12개월)이 지난 크레딧: 기한이 지나면 사용도 환불도 할 수 없습니다. 2027년 1월 8일 이후 결제한 크레딧부터 적용하며, 그 전에 결제한 크레딧은 사용 기한이 없습니다.
+- 사용 기한(결제일로부터 12개월)이 지난 크레딧: 기한이 지나면 사용도 환불도 할 수 없습니다.
 - 이미 쓴 크레딧: 프로젝트를 잠금 해제하면 작업 단계·CLAUDE.md 열람과 다운로드가 바로 제공되고, 화면 미리보기를 만들면 미리보기와 HTML 파일이 바로 제공되므로, 디지털 콘텐츠 제공이 시작된 것으로 보아 청약철회가 제한됩니다. 이 사실은 결제 전과 크레딧을 쓰기 전 확인 창에서 안내합니다.
 - 회사가 무료로 지급한 크레딧(가입·이벤트 등)
 
@@ -36,9 +37,15 @@ dot.PRD의 크레딧은 「전자상거래 등에서의 소비자보호에 관�
 - 환불이 진행되면 해당 크레딧은 회수됩니다.
 
 ## 5. 문의
-운영자: MIYA STUDIO
+상호: ${BUSINESS.name}
 
-연락처: heeyoung1101yang@naver.com
+대표자: ${BUSINESS.owner}
+
+사업자등록번호: ${BUSINESS.registrationNo}
+
+통신판매업신고: ${BUSINESS.mailOrderNo}
+
+연락처: ${BUSINESS.email}
 `;
 
 export default function RefundPage() {
