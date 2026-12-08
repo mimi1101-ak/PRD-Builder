@@ -121,6 +121,8 @@ export function BuyButtons({ next }: { next: string }) {
               <p className="mono-label text-muted-foreground">{p.title} · 크레딧 {p.credits}건</p>
               <p className="mt-3 font-display text-4xl font-extralight tracking-[-0.04em]">{p.amount.toLocaleString()}원</p>
               <p className="mt-2 text-sm text-muted-foreground">프로젝트 {p.credits}개의 작업 단계 + CLAUDE.md 열기</p>
+              {/* 서비스 제공기간은 상품 설명에서 바로 보여야 한다 (카드사 심사) */}
+              <p className="mt-1 text-sm text-muted-foreground">사용 기한: 결제일로부터 12개월</p>
               <Button
                 onClick={() => buy(key)}
                 disabled={pending !== null || !clientKey}

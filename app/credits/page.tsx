@@ -133,7 +133,8 @@ export default async function CreditsPage(props: PageProps<"/credits">) {
             {process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY?.startsWith("test_") && " 현재 테스트 모드에서는 실제 돈이 나가지 않아요."}
           </p>
           <p className="mt-1">
-            쓰지 않은 크레딧은 결제 후 7일 이내라면 전액 환불돼요. 이미 쓴 크레딧은 환불되지 않아요.{" "}
+            쓰지 않은 크레딧은 결제 후 7일 이내면 수수료 없이, 그 뒤에도 사용 기한 안이면 10% 수수료를 빼고 환불돼요. 이미 쓴
+            크레딧은 환불되지 않아요.{" "}
             <Link href="/refund" className="underline underline-offset-4 hover:text-foreground">
               환불정책 보기
             </Link>

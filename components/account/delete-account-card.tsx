@@ -38,7 +38,7 @@ export function DeleteAccountCard({
             </section>
             {credits > 0 && (
               <p className="rounded-xl bg-muted px-3 py-2 text-ink-2">
-                결제 후 7일이 지나지 않은 미사용 크레딧은 탈퇴 전에 환불을 신청할 수 있어요.{" "}
+                사용 기한이 남은 미사용 유료 크레딧은 탈퇴 전에 환불을 신청할 수 있어요 (결제 후 7일이 지났다면 10% 수수료).{" "}
                 <Link href="/refund" className="underline underline-offset-4 hover:text-foreground">
                   환불정책 보기
                 </Link>
