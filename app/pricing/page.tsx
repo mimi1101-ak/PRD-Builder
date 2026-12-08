@@ -55,7 +55,7 @@ const DETAILS: { label: string; lines: string[] }[] = [
       "크레딧을 쓰는 즉시 제공 (문서 열람·zip 다운로드, 화면 미리보기·HTML 파일 받기)",
     ],
   },
-  { label: "결제 수단", lines: ["신용·체크카드 (페이앱)"] },
+  { label: "결제 수단", lines: ["신용·체크카드, 카카오페이·네이버페이·토스페이 (페이앱)"] },
 ];
 
 export default async function PricingPage() {

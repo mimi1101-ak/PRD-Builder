@@ -78,7 +78,9 @@ export async function requestPayapp(input: {
     returnurl: input.returnUrl,
     var1: input.orderId,
     smsuse: "n", // 결제창으로 바로 보내므로 결제요청 문자는 보내지 않는다
-    openpaytype: "card", // 신용·체크카드 (판매자 사이트 "결제 설정"이 우선)
+    // 신용·체크카드 + 간편결제(카카오페이·네이버페이·토스페이). 판매자 사이트 "결제 설정"이 우선한다.
+    // 휴대전화·계좌이체·가상계좌·내통장결제는 넣지 않는다: 부분 환불이 어렵거나 환불에 계좌 정보가 필요하다.
+    openpaytype: "card,kakaopay,naverpay,tosspay",
     checkretry: "y", // 결제통보 응답이 SUCCESS 가 아니면 페이앱이 다시 보낸다 (5분 간격 최대 10회)
   });
 

@@ -130,7 +130,7 @@ export default async function CreditsPage(props: PageProps<"/credits">) {
             <b className="text-foreground">무료</b>: MOMO와의 인터뷰는 무제한이고, PRD 앞부분(1~{PRD_PREVIEW_SECTIONS}장)은 바로 볼 수
             있어요.
           </p>
-          <p className="mt-1">결제는 결제대행사 페이앱으로 안전하게 처리돼요. 카드 번호는 dot.PRD가 받거나 저장하지 않아요.</p>
+          <p className="mt-1">결제는 결제대행사 페이앱으로 안전하게 처리돼요. 카드·카카오페이·네이버페이·토스페이로 결제할 수 있고, 카드 번호 같은 결제 정보는 dot.PRD가 받거나 저장하지 않아요.</p>
           <p className="mt-1">
             쓰지 않은 크레딧은 결제 후 7일 이내면 수수료 없이, 그 뒤에도 사용 기한 안이면 10% 수수료를 빼고 환불돼요. 이미 쓴
             크레딧은 환불되지 않아요.{" "}
