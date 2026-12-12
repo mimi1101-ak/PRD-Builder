@@ -5,6 +5,7 @@ import { LoginButtons } from "@/components/login-buttons";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SIGNUP_CREDITS } from "@/lib/domain";
 import { PRIVATE_ROBOTS } from "@/lib/site";
 
 export const metadata = { title: "로그인", robots: PRIVATE_ROBOTS };
@@ -34,8 +35,10 @@ export default async function LoginPage(props: PageProps<"/login">) {
           <Logo className="mx-auto size-7" />
           <p className="mono-label mt-5 text-muted-foreground">Sign in</p>
           <h1 className="display-title mt-2 text-[40px]">로그인</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
+          <p className="mt-3 break-keep text-sm text-muted-foreground">
             만든 아이디어와 문서를 저장하고 언제든 이어서 볼 수 있어요.
+            <br />
+            처음 가입하면 크레딧 {SIGNUP_CREDITS}건을 드려요.
           </p>
         </div>
         {error && <p className="mb-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}

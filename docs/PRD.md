@@ -110,7 +110,7 @@ MVP는 기능 3개만 만든다. 결제는 구현이 쉬운 건당 크레딧으�
 - 구글·카카오 로그인. 로그인은 인터뷰가 끝나고 문서를 만들기 직전에 요구한다(입력 전 이탈 방지).
 - 내 프로젝트 목록: 이름, 만든 날짜, 상태(인터뷰 중 / 완료). 클릭하면 결과 화면으로 이동.
 - 크레딧 결제: 토스페이먼츠 일반결제. 결제 성공 시 크레딧 지급, 문서 열람 시 1건 차감.
-- 가입 시 무료 크레딧은 주지 않는다. 대신 무료로 PRD는 항상 볼 수 있다.
+- 가입 시 크레딧 1건을 준다(2026-12-13 변경, 이전에는 주지 않음). 무료로 PRD 앞부분은 항상 볼 수 있다.
 
 **완료 기준**
 
@@ -141,7 +141,7 @@ MVP는 기능 3개만 만든다. 결제는 구현이 쉬운 건당 크레딧으�
 
 | 테이블 | 주요 컬럼 | 설명 |
 | --- | --- | --- |
-| profiles | id (auth 사용자 id), nickname, credits (정수, 기본 0), created\_at | 사용자 정보와 남은 크레딧 |
+| profiles | id (auth 사용자 id), nickname, credits (정수, 기본 1 = 가입 크레딧), created\_at | 사용자 정보와 남은 크레딧 |
 | projects | id, user\_id, idea, tool, experience, status (interviewing / final\_check / done), coverage (json: 9개 영역 상태), summary (json: 최신 아이디어 요약), unlocked (bool), created\_at | 아이디어 1개 = 프로젝트 1개 |
 | messages | id, project\_id, role (ai / user), content, options (json), phase (interview / final\_check), created\_at | 대화 기록 |
 | documents | id, project\_id, kind (prd / tasks / claude\_md), content (markdown), rewrite\_count, updated\_at | 생성된 문서 3종 |

@@ -4,13 +4,20 @@ import { Button } from "@/components/ui/button";
 import { SiteFooter } from "@/components/site-footer";
 import { getViewer } from "@/lib/access";
 import { BUSINESS } from "@/lib/business";
-import { BEST_PRODUCT, PRD_PREVIEW_SECTIONS, PRODUCTS, REWRITES_PER_CREDIT, type ProductKey } from "@/lib/domain";
+import {
+  BEST_PRODUCT,
+  PRD_PREVIEW_SECTIONS,
+  PRODUCTS,
+  REWRITES_PER_CREDIT,
+  SIGNUP_CREDITS,
+  type ProductKey,
+} from "@/lib/domain";
 import { publicPageMetadata } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export const metadata = publicPageMetadata({
   title: "요금 안내",
-  description: `인터뷰와 PRD 앞부분(1~${PRD_PREVIEW_SECTIONS}장)은 무료예요. 크레딧 1건 ${PRODUCTS.credit_1.amount.toLocaleString()}원으로 PRD 전체·작업 단계·CLAUDE.md를 열 수 있어요. ${Object.values(PRODUCTS)
+  description: `인터뷰와 PRD 앞부분(1~${PRD_PREVIEW_SECTIONS}장)은 무료이고, 처음 가입하면 크레딧 ${SIGNUP_CREDITS}건을 드려요. 크레딧 1건 ${PRODUCTS.credit_1.amount.toLocaleString()}원으로 PRD 전체·작업 단계·CLAUDE.md를 열 수 있어요. ${Object.values(PRODUCTS)
     .map((p) => p.title)
     .join("·")} 상품별 금액과 제공 내용을 확인하세요.`,
   path: "/pricing",
@@ -69,7 +76,7 @@ export default async function PricingPage() {
         <h1 className="display-title mt-3 text-[clamp(36px,5vw,56px)]">요금 안내</h1>
         <p className="mt-4 text-sm leading-6 text-muted-foreground">
           인터뷰와 PRD 앞부분(1~{PRD_PREVIEW_SECTIONS}장)은 무료예요. PRD 나머지와 작업 단계(TASKS.md)·CLAUDE.md를 열 때
-          크레딧을 써요. 화면 미리보기를 만들 때는 1건을 따로 써요.
+          크레딧을 써요. 화면 미리보기를 만들 때는 1건을 따로 써요. 처음 가입하면 크레딧 {SIGNUP_CREDITS}건을 드려요.
         </p>
 
         {/* 상품마다 가로 한 줄: 왼쪽 이미지, 오른쪽 이름·가격·구매 */}
@@ -136,6 +143,10 @@ export default async function PricingPage() {
         <ul className="space-y-1 text-sm leading-6 text-ink-2">
           <li>· MOMO와의 아이디어 인터뷰 (횟수 제한 없음)</li>
           <li>· PRD.md 생성과 앞부분(1~{PRD_PREVIEW_SECTIONS}장: 개요·대상 사용자·핵심 기능) 열람</li>
+          <li>
+            · 처음 가입하면 크레딧 {SIGNUP_CREDITS}건 (프로젝트 1개 잠금 해제나 화면 미리보기 1번에 쓸 수 있어요. 무료로 받은
+            크레딧은 환불되지 않아요)
+          </li>
         </ul>
 
         <h2 className="mb-4 mt-12 font-display text-[26px] font-light tracking-[-0.03em]">환불 정책</h2>

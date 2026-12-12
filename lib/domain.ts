@@ -190,6 +190,9 @@ export const DONT_KNOW_MESSAGE = "잘 모르겠어요. 추천해 주세요.";
 // 요금·제한 (PRD 8·9장)
 // 인터뷰·PRD 생성은 무료(PRD 는 하루 PRD_PER_DAY 개까지). 잠금 해제(크레딧 1건) 전에는 PRD 앞 3장(개요·대상 사용자·핵심 기능)만 보여 준다.
 export const PRD_PREVIEW_SECTIONS = 3;
+// 처음 가입하면 주는 크레딧 수 — 화면 안내 문구만 이 값을 읽는다.
+// 실제 지급은 DB 기본값(profiles.credits)이 한다(supabase/migrations/20261213000000_signup_credit_1.sql). 수를 바꾸면 둘을 함께 바꾼다.
+export const SIGNUP_CREDITS = 1;
 export const REWRITES_PER_CREDIT = 3;
 export const MESSAGES_PER_MINUTE = 20;
 export const MAX_MESSAGES_PER_PROJECT = 80;
