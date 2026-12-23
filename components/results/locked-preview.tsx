@@ -11,21 +11,19 @@ import { cn } from "@/lib/utils";
 const SAMPLE: Record<Exclude<DocKind, "prd">, string> = {
   tasks: `# 작업 단계
 
-> 한 단계씩 순서대로 클로드 코드에 붙여 넣고 완료 확인을 한 뒤 다음 단계로 넘어가세요.
+> 빌드 프롬프트를 클로드 코드에 붙여 넣으면 아래 순서대로 끝까지 만들어요.
 
 ## 1단계. 프로젝트 만들기와 규칙 파일
 - **목표:** 빈 폴더에서 프로젝트를 만들고 첫 화면을 띄운다
-- **프롬프트:** docs/PRD.md와 CLAUDE.md를 먼저 읽어. Next.js 프로젝트를 만들고 …
 - **완료 확인:** 브라우저에서 첫 화면이 뜬다
 
 ## 2단계. 화면 뼈대
 - **목표:** PRD 5장의 화면을 가짜 데이터로 모두 만든다
-- **프롬프트:** docs/PRD.md와 CLAUDE.md를 먼저 읽어. 화면 목록대로 …
 - **완료 확인:** 모든 화면을 클릭으로 이동할 수 있다
 
 ## 3단계. 로그인과 데이터베이스
 - **목표:** 로그인하고 내 데이터만 보이게 한다
-- **프롬프트:** …`,
+- **완료 확인:** …`,
   claude_md: `# 프로젝트 이름
 
 ## 프로젝트 개요
@@ -89,7 +87,7 @@ export function LockedPreview({
   const perks = [
     ...(withPrd ? [{ label: prdPerk, meta: `${prdLocked.length} sections` }] : []),
     { label: "작업 단계 8~15개 + CLAUDE.md", meta: "2 files" },
-    { label: "한 번에 끝까지 만드는 원샷 프롬프트", meta: "+ 1" },
+    { label: "한 번에 끝까지 만드는 빌드 프롬프트", meta: "2종" },
     { label: "세 파일 한 번에 받기", meta: ".zip" },
     { label: "섹션 다시 쓰기", meta: `× ${REWRITES_PER_CREDIT}` },
   ];
@@ -97,8 +95,8 @@ export function LockedPreview({
     kind === "prd"
       ? `화면 목록, 데이터 구조, 기술 스택까지 PRD 나머지 ${prdLocked.length}개 장과 클로드 코드에 붙여 넣을 작업 단계·CLAUDE.md를 함께 열어요.`
       : withPrd
-        ? `크레딧 1건으로 ${prdPerk}과 단계별 프롬프트, 규칙 파일(CLAUDE.md)을 함께 열어요.`
-        : "클로드 코드에 순서대로 붙여 넣기만 하면 되는 단계별 프롬프트와 규칙 파일을 만들어 드려요.";
+        ? `크레딧 1건으로 ${prdPerk}과 작업 단계, 빌드 프롬프트, 규칙 파일(CLAUDE.md)을 함께 열어요.`
+        : "클로드 코드에 한 번 붙여 넣으면 되는 빌드 프롬프트와 작업 단계, 규칙 파일을 드려요.";
 
   return (
     <div

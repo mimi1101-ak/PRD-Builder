@@ -27,9 +27,9 @@ const TABS: Tab[] = [
   },
   {
     tab: "TASKS.md",
-    title: "한 단계씩 그대로\n붙여 넣는 작업 순서",
-    desc: "개발 순서를 단계로 나누고, 단계마다 AI 코딩 도구에 붙여 넣을 프롬프트와 직접 확인하는 방법을 적어 드려요.",
-    points: ["단계마다 붙여 넣을 프롬프트", "끝났는지 직접 확인하는 방법", "다 한 단계는 체크해 두기"],
+    title: "한 번 붙여 넣으면\n순서대로 끝까지",
+    desc: "개발 순서를 단계로 나누고, 그 순서대로 끝까지 만들게 하는 빌드 프롬프트를 드려요. Supabase와 Cloudflare 중에 고르면 돼요.",
+    points: ["Supabase·Cloudflare 빌드 프롬프트", "끝났는지 직접 확인하는 방법", "다 한 단계는 체크해 두기"],
     stage: TasksStage,
   },
   {
@@ -289,12 +289,6 @@ function TasksStage() {
             <p className="break-keep">QR을 찍으면 오늘 출석이 저장된다</p>
           </Rise>
           <Rise delay={400}>
-            <p className="mt-2 text-white/45">프롬프트:</p>
-            <p className="break-keep rounded-md bg-white/[0.06] px-2 py-1.5">
-              docs/PRD.md의 F1을 만들어 줘. 먼저 계획을 설명하고 확인을 받아.
-            </p>
-          </Rise>
-          <Rise delay={600}>
             <p className="mt-2 text-white/45">완료 확인:</p>
             <p className="break-keep">휴대폰으로 QR을 찍고 기록 화면에서 확인</p>
           </Rise>

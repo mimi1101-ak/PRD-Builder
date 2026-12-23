@@ -63,87 +63,59 @@ export const DOC_FILES: Record<DocKind, { name: string; zipPath: string }> = {
   claude_md: { name: "CLAUDE.md", zipPath: "CLAUDE.md" },
 };
 
-// 결과 화면의 진행 방식. 문서(PRD·TASKS·CLAUDE.md)는 같고, 원샷은 자동 완성 프롬프트 하나로 TASKS.md를 끝까지 진행한다.
-// 잠금 해제(크레딧 1건)하면 두 방식 모두 쓸 수 있다.
-export type BuildMode = "step" | "oneshot";
-export const BUILD_MODES: BuildMode[] = ["step", "oneshot"];
-export const BUILD_MODE_LABELS: Record<BuildMode, string> = { step: "단계별", oneshot: "원샷" };
-export const BUILD_MODE_DESCRIPTIONS: Record<BuildMode, string> = {
-  step: "한 단계씩 붙여 넣고 확인하며 만들어요",
-  oneshot: "프롬프트 한 번으로 AI가 끝까지 만들어요",
+// 빌드 프롬프트를 어느 서비스 기준으로 쓸지. 문서(PRD·TASKS·CLAUDE.md)는 같고 프롬프트와 준비 안내만 달라진다.
+// 잠금 해제(크레딧 1건)하면 둘 다 쓸 수 있다.
+export type BuildTarget = "supabase" | "cloudflare";
+export const BUILD_TARGETS: BuildTarget[] = ["supabase", "cloudflare"];
+export const BUILD_TARGET_LABELS: Record<BuildTarget, string> = { supabase: "Supabase", cloudflare: "Cloudflare" };
+export const BUILD_TARGET_DESCRIPTIONS: Record<BuildTarget, string> = {
+  supabase: "DB·로그인을 Supabase로 만들어요",
+  cloudflare: "서버·DB·파일 저장을 Cloudflare로 만들어요",
 };
 
-// 원샷 모드에서 붙여 넣는 프롬프트. CLAUDE.md·TASKS.md 의 "확인받기" 지시를 이번 실행에서만 풀어 준다.
-// 규칙을 docs/AUTO_MODE.md 에 저장하게 해서 대화가 길어져 앞부분이 요약돼도 유지되게 한다.
-export const ONE_SHOT_PROMPT = `docs/PRD.md, docs/TASKS.md, CLAUDE.md를 읽어. 이번엔 '자동 완성 모드'로 진행해.
+// 결과 화면에서 복사해 붙여 넣는 빌드 프롬프트.
+// Supabase 프로젝트는 사용자가 폴더와 같은 이름으로 미리 만들어 둔다 (components/results/build-prompt.tsx 의 가이드).
+export const BUILD_PROMPTS: Record<BuildTarget, string> = {
+  supabase: `먼저 CLAUDE.md, docs/PRD.md, docs/TASKS.md를 읽고 만들 서비스를 파악해 줘. 이번 작업은 '한 번에 완성' 방식이야.
 
-## 0. 시작 전에
-- 이 메시지의 규칙을 docs/AUTO_MODE.md에 그대로 저장해. 그리고 CLAUDE.md 맨 위에 아래 한 줄을 추가해.
-  > 지금은 자동 완성 모드다. docs/AUTO_MODE.md의 규칙이 이 파일과 docs/TASKS.md의 작업 규칙보다 우선한다.
-  (대화가 길어져도 규칙이 유지되게 하려는 것)
-- PRD 기술 스택에 Supabase가 있으면 Supabase MCP가 연결돼 있는지 확인해. 연결이 안 돼 있으면 아무것도 시작하지 말고 바로 알려 줘.
+[진행 방식]
+- docs/TASKS.md의 첫 단계부터 마지막 단계까지 순서대로 쭉 이어서 만들어. 단계가 넘어갈 때 내 확인을 기다리지 마.
+- 문서에 "먼저 물어봐", "확인받기"라고 적힌 곳도 이번에는 멈추지 말고 네가 정해서 진행해.
+- 아직 정해지지 않은 사항은 무료로 쓸 수 있는 가장 단순한 방법을 골라. 무엇을 왜 골랐는지는 DECISIONS.md에 남겨.
 
-## 1. 우선순위
-- docs/AUTO_MODE.md > CLAUDE.md > docs/TASKS.md 순서로 따른다. 단, 폴더 경로는 3번 규칙을 따른다.
-- 단계마다 확인받지 말고 TASKS 순서대로 마지막 단계까지 진행해. 문서에 있는 지시는 이렇게 바꿔서 처리해.
-  - "먼저 물어봐", "확인받기" → 2번 규칙대로 직접 정하고 docs/DECISIONS.md에 적기
-  - "계획부터 설명해" → 생략 (대신 6번 규칙대로 진행 기록 남기기)
-  - "~를 안내해 줘" (대시보드·외부 콘솔 설정, 계정 만들기처럼 내가 직접 해야 하는 일) → docs/REPORT.md의 "사용자가 할 일"에 모으기
-- 각 단계의 "하지 말 것"은 계속 지켜. 다음 단계 일을 미리 하지 마.
+[데이터베이스]
+- Supabase MCP로 DB를 직접 만들어. 이 폴더와 이름이 같은 Supabase 프로젝트를 써.
+- DB에 적용한 SQL은 supabase/migrations 폴더에도 마이그레이션 파일로 똑같이 저장해.
 
-## 2. 미결 사항 정하기
-- PRD 9장 미결 사항과 TASKS가 물어보라고 한 것은 가장 단순하고 무료인 선택지로 정해. 무료가 없으면 가장 저렴한 것으로.
-- docs/DECISIONS.md에 "질문 / 고른 답 / 이유 / 나중에 바꾸려면 고칠 곳" 형식으로 적어.
+[검사]
+- 한 단계를 마칠 때마다 npm run build를 실행해. 에러가 나면 스스로 원인을 찾아 고치고, 빌드가 통과한 다음에 넘어가.
 
-## 3. 1단계(프로젝트 생성) 특별 규칙
-- CLAUDE.md는 이미 있어. 새로 만들거나 덮어쓰지 마. TASKS 1단계에 CLAUDE.md를 만들라는 지시가 있어도 건너뛰어.
-- 생성 명령이 "폴더가 비어 있지 않다"며 막히면 CLAUDE.md와 docs/를 잠시 옮겼다가 생성 후 되돌려. 생성 과정에서 CLAUDE.md나 AGENTS.md가 새로 생겼다면 원래 CLAUDE.md로 되돌려. 마지막에 CLAUDE.md 내용이 원래와 같은지 확인해.
-- CLAUDE.md와 TASKS.md의 폴더 경로가 다르면(예: src/ 사용 여부) TASKS.md를 기준으로 하고, CLAUDE.md의 "폴더 구조" 부분만 그에 맞게 고쳐. 바꾼 내용은 DECISIONS.md에 적어.
+[API 키]
+- API 키가 있어야 동작하는 기능은 가짜 데이터나 가짜 응답으로 흉내 내지 마.
+- 키가 없어서 끝내지 못한 부분은 모아 뒀다가, 작업이 다 끝나면 "키 필요" 목록으로 알려 줘.`,
+  cloudflare: `docs/PRD.md와 CLAUDE.md를 읽어. 이번엔 '자동 완성 모드'로 진행해.
+PRD나 CLAUDE.md에 Supabase 기준으로 적힌 부분(DB, Auth, Storage)은 Cloudflare 기준(D1, Better Auth, R2)으로 바꿔서 진행하고, 바꾼 내용은 마지막에 보고해.
 
-## 4. DB (Supabase를 쓰는 경우)
-- DB는 Supabase MCP로 만들어. 대시보드 안내, SQL Editor 붙여넣기, supabase db push는 쓰지 마.
-- 사용할 Supabase 프로젝트: 이 폴더 이름과 같은 이름의 프로젝트가 있으면 그걸 쓰고, 없으면 무료 플랜으로 새로 만들어. 비용이 0원이 아니면 만들지 마.
-- 사용하기로 한 프로젝트 말고 다른 Supabase 프로젝트는 읽지도 바꾸지도 마.
-- 마이그레이션은 SQL 파일을 supabase/migrations에 먼저 쓰고, 같은 내용을 MCP로 적용해. 파일과 실제 DB가 항상 같아야 해.
-- 테이블을 만들거나 바꾼 단계마다 Supabase 보안 점검으로 RLS가 빠진 테이블이 없는지 확인하고 고쳐.
-- 프로젝트 URL과 공개 키(anon/publishable)는 MCP로 가져와서 .env.local에 넣어.
+이 컴퓨터는 이미 npx wrangler login 해놨어.
 
-## 5. API 키
-- 직접 만들 수 있는 키는 직접 만들어서 .env.local에 넣어. (예: 웹 푸시 VAPID 키, 내부용 비밀 문자열)
-- 외부 서비스 가입이 필요하거나 MCP로 가져올 수 없는 키(예: 결제 테스트 키, 소셜 로그인 키, 문자 발송 키, Supabase service role 키)는 가짜 값이나 가짜 동작으로 대신하지 마. 코드는 실제 연동 기준으로 완성하고, .env.example에 이름만 적고, REPORT.md의 "키 필요"에 올려.
-- 키가 없어도 npm run build는 통과해야 해. 키는 파일 맨 위가 아니라 실제로 쓰는 함수 안에서 읽고, 키가 없으면 "○○ 키가 필요합니다" 에러를 내게 해.
-- TASKS에 있는 "가짜 데이터로 화면 뼈대 만들기"는 계획대로 해도 돼. 이건 외부 연동을 흉내 내는 게 아니야. 다만 DB를 연결하는 단계에서 실제 데이터로 바꾸고, 끝났을 때 가짜 데이터가 남아 있으면 안 돼.
+Cloudflare Workers로 docs/PRD.md에 정리된 서비스를 만들어줘.
+프로젝트는 아래 명령으로 만들어:
+npm create cloudflare@latest -- [프로젝트이름] --type=hello-world --lang=ts --git --no-deploy
+npx wrangler dev로 로컬에서 뜨는 것까지 확인해줘.
+그래도 명령어 실행 중에 선택지를 묻는 화면이 나와서 진행이 안 되면, 나한테 직접 칠 명령어를 알려줘.
 
-## 6. 단계마다
-- npm run build와 npm run lint를 돌리고, 통과할 때까지 직접 고쳐.
-- 같은 에러를 3번 고쳐도 안 되면 REPORT.md "막힌 것"에 적고 넘어가. 다음 단계가 그 부분에 의존하면, 의존하지 않는 단계부터 해.
-- 통과하면 git commit 해. (메시지: "N단계: 단계 제목")
-- docs/PROGRESS.md에 "N단계 완료 / 한 일 한 줄 / 남은 문제"를 적어. 대화가 끊기면 이 파일을 보고 이어서 해.
-- TASKS의 "완료 확인" 중 직접 할 수 있는 것(빌드, API 호출 테스트 등)은 해. 브라우저에서 눌러봐야 하는 것은 REPORT.md "직접 확인할 것"에 모아.
+DB는 npx wrangler d1 create로 만들고, binding 이름은 DB로 wrangler.jsonc에 연결해.
+테이블은 npx wrangler d1 migrations create로 migrations/ 폴더에 마이그레이션 파일을 만들어서 관리하고,
+npx wrangler d1 migrations apply로 local과 remote 둘 다 적용해.
+SQL은 D1(SQLite) 문법으로 쓰고, 쿼리는 꼭 prepare().bind() 방식으로 써.
 
-## 7. 배포 단계
-- GitHub 업로드나 Vercel 배포처럼 계정이 필요한 일은 하지 마. 배포 전 점검(빌드 통과, .env.local이 git에 안 올라가는지)까지만 하고, 배포 방법은 REPORT.md "사용자가 할 일"에 적어.
+비밀키는 코드에 쓰지 말고 .dev.vars에 이름만 넣어두고, .dev.vars는 .gitignore에 추가해.
+API 키가 없어서 못 하는 부분은 가짜로 만들지 말고 "키 필요" 목록으로 마지막에 보고해. 각 키를 어디서 받는지, wrangler secret put 명령어까지 같이 적어줘.
 
-## 8. 예외적으로 멈추는 경우
-- 돈이 드는 선택, 이 프로젝트 폴더 밖의 파일 변경(1단계의 임시 이동은 예외), 다른 Supabase 프로젝트 접근, 이미 있는 데이터 삭제.
-- 이런 경우엔 그 작업만 하지 말고 REPORT.md에 적은 뒤, 상관없는 단계는 계속 진행해. 모든 단계가 막히면 그때 멈추고 알려 줘.
-
-## 9. 끝나면
-- CLAUDE.md 맨 위에 추가했던 자동 완성 모드 한 줄을 지워.
-- docs/REPORT.md를 아래 구성으로 쓰고, 채팅으로도 짧게 요약해 줘.
-  1. 완료한 단계 / 못 한 단계
-  2. 정한 미결 사항 요약 (자세한 건 DECISIONS.md)
-  3. 키 필요: 키 이름 / 받는 곳 / 무료·유료 / 넣을 곳(.env.local, Supabase 대시보드 등)
-  4. 사용자가 할 일: 순서대로 (예: 관리자 계정 지정, 소셜 로그인 콘솔 설정, 배포)
-  5. 직접 확인할 것: 어떤 화면에서 무엇을 누르면 어떤 결과가 나와야 하는지
-  6. 막힌 것과 남은 에러`;
-
-// 원샷 모드 아래 "이렇게 넣으세요" 가이드의 짧은 프롬프트. 사용자가 준 원문을 뜻은 그대로 두고 다듬었다.
-// Supabase 프로젝트는 사용자가 폴더와 같은 이름으로 미리 만들어 둔다(가이드 1·2번).
-export const ONE_SHOT_SHORT_PROMPT = `CLAUDE.md와 docs/PRD.md를 읽고, 문서를 기준으로 서비스를 끝까지 완성해 줘.
-- DB는 Supabase MCP로 만들어 줘. 이 폴더와 이름이 같은 Supabase 프로젝트를 써.
-- 만들면서 생기는 오류는 스스로 검토하고 고치면서 진행해 줘.
-- 문서에 없는 기능은 더하지 마.`;
+각 단계가 끝나면 검사를 돌리고 에러는 직접 고쳐.
+- package.json에 build 스크립트가 있으면 npm run build
+- 없으면 npx tsc --noEmit 과 npx wrangler deploy --dry-run`,
+};
 
 // Supabase 가 안내하는 MCP 서버 주소 (OAuth 로그인으로 연결)
 export const SUPABASE_MCP_URL = "https://mcp.supabase.com/mcp";

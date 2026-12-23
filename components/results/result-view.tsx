@@ -17,21 +17,21 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { BlackHole } from "@/components/black-hole";
 import { Markdown, headingId, splitHeadingNumber } from "@/components/markdown";
+import { BuildGuide, BuildPromptCard } from "@/components/results/build-prompt";
 import { CopyButton, DocBody, TaskSteps, stepAnchor, type RewriteTarget } from "@/components/results/doc-body";
 import { LockedPreview, lockedChapterRange } from "@/components/results/locked-preview";
-import { OneShotCard, OneShotGuide } from "@/components/results/one-shot-card";
 import { RewriteDialog } from "@/components/results/rewrite-dialog";
 import {
-  BUILD_MODES,
-  BUILD_MODE_DESCRIPTIONS,
-  BUILD_MODE_LABELS,
+  BUILD_TARGETS,
+  BUILD_TARGET_DESCRIPTIONS,
+  BUILD_TARGET_LABELS,
   DOC_FILES,
   DOC_KINDS,
   DOC_LABELS,
   PRD_PREVIEW_SECTIONS,
   REWRITES_PER_CREDIT,
   rewritesLeftLabel,
-  type BuildMode,
+  type BuildTarget,
   type DocKind,
   type ProjectView,
 } from "@/lib/domain";
@@ -74,33 +74,33 @@ type DocumentsResponse = {
 
 const STALE_LOCK_MS = 5.5 * 60 * 1000;
 
-// 고른 진행 방식(단계별/원샷)은 이 브라우저(localStorage)에 프로젝트별로 기억한다.
-const MODE_EVENT = "prd-builder:mode";
+// 고른 빌드 프롬프트(Supabase/Cloudflare)는 이 브라우저(localStorage)에 프로젝트별로 기억한다.
+const TARGET_EVENT = "prd-builder:build-target";
 
-function subscribeMode(onChange: () => void) {
+function subscribeTarget(onChange: () => void) {
   window.addEventListener("storage", onChange);
-  window.addEventListener(MODE_EVENT, onChange);
+  window.addEventListener(TARGET_EVENT, onChange);
   return () => {
     window.removeEventListener("storage", onChange);
-    window.removeEventListener(MODE_EVENT, onChange);
+    window.removeEventListener(TARGET_EVENT, onChange);
   };
 }
 
-function readMode(key: string): BuildMode {
+function readTarget(key: string): BuildTarget {
   try {
-    return localStorage.getItem(key) === "oneshot" ? "oneshot" : "step";
+    return localStorage.getItem(key) === "cloudflare" ? "cloudflare" : "supabase";
   } catch {
-    return "step"; // 저장소를 쓸 수 없으면 기본값
+    return "supabase"; // 저장소를 쓸 수 없으면 기본값
   }
 }
 
-function writeMode(key: string, mode: BuildMode) {
+function writeTarget(key: string, target: BuildTarget) {
   try {
-    localStorage.setItem(key, mode);
+    localStorage.setItem(key, target);
   } catch {
     // 무시
   }
-  window.dispatchEvent(new Event(MODE_EVENT));
+  window.dispatchEvent(new Event(TARGET_EVENT));
 }
 
 function toUi(doc: DocState | null): DocUi {
@@ -141,19 +141,19 @@ export function ResultView({
   const [credits, setCredits] = useState(initialCredits);
   const [rewritesLeft, setRewritesLeft] = useState(initialRewritesLeft);
   const [tab, setTab] = useState<DocKind>("prd");
-  const modeKey = `prd-builder:mode:${projectId}`;
-  const mode = useSyncExternalStore(
-    subscribeMode,
-    () => readMode(modeKey),
-    () => "step" as BuildMode,
+  const targetKey = `prd-builder:build-target:${projectId}`;
+  const buildTarget = useSyncExternalStore(
+    subscribeTarget,
+    () => readTarget(targetKey),
+    () => "supabase" as BuildTarget,
   );
-  // 진행 방식을 바꾸면 차이가 보이는 작업 단계 탭으로 간다
-  const chooseMode = useCallback(
-    (next: BuildMode) => {
-      writeMode(modeKey, next);
+  // 고르면 그 프롬프트가 보이는 작업 단계 탭으로 간다
+  const chooseTarget = useCallback(
+    (next: BuildTarget) => {
+      writeTarget(targetKey, next);
       setTab("tasks");
     },
-    [modeKey],
+    [targetKey],
   );
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [rewrite, setRewrite] = useState<{ kind: DocKind; target: RewriteTarget } | null>(null);
@@ -368,7 +368,6 @@ export function ResultView({
   const activeFile = DOC_FILES[tab];
   const previewOnly = tab === "prd" && prdLocked.length > 0;
   const showTools = active.status === "ready" && !isLocked(tab) && !previewOnly;
-  const oneShotView = unlocked && mode === "oneshot";
 
   function moveTab(e: React.KeyboardEvent, kind: DocKind) {
     const i = DOC_KINDS.indexOf(kind);
@@ -418,24 +417,24 @@ export function ResultView({
 
         {unlocked && (
           <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2.5">
-            <span className="mono-label text-[10px] text-ink-4">Mode</span>
-            <div role="group" aria-label="진행 방식" className="inline-flex rounded-full border border-line-strong bg-background p-[3px]">
-              {BUILD_MODES.map((m) => (
+            <span className="mono-label text-[10px] text-ink-4">Build prompt</span>
+            <div role="group" aria-label="빌드 프롬프트 선택" className="inline-flex rounded-full border border-line-strong bg-background p-[3px]">
+              {BUILD_TARGETS.map((t) => (
                 <button
-                  key={m}
+                  key={t}
                   type="button"
-                  aria-pressed={mode === m}
-                  onClick={() => chooseMode(m)}
+                  aria-pressed={buildTarget === t}
+                  onClick={() => chooseTarget(t)}
                   className={cn(
                     "h-8 rounded-full px-4 text-[13.5px] text-muted-foreground transition-colors hover:text-foreground",
-                    mode === m && "bg-foreground text-background hover:text-background",
+                    buildTarget === t && "bg-foreground text-background hover:text-background",
                   )}
                 >
-                  {BUILD_MODE_LABELS[m]}
+                  {BUILD_TARGET_LABELS[t]}
                 </button>
               ))}
             </div>
-            <span className="basis-full text-[13.5px] text-muted-foreground sm:basis-auto">{BUILD_MODE_DESCRIPTIONS[mode]}</span>
+            <span className="basis-full text-[13.5px] text-muted-foreground sm:basis-auto">{BUILD_TARGET_DESCRIPTIONS[buildTarget]}</span>
           </div>
         )}
 
@@ -489,7 +488,6 @@ export function ResultView({
             doc={active}
             locked={isLocked(tab)}
             lockedTitles={tab === "prd" ? prdLocked : []}
-            oneShot={oneShotView}
           />
           <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-w-0 max-w-[740px]">
             {isLocked(tab) ? (
@@ -509,13 +507,11 @@ export function ResultView({
                 projectId={projectId}
                 unlocked={unlocked}
                 rewritesLeft={rewritesLeft}
-                oneShot={
-                  oneShotView ? (
-                    <>
-                      <OneShotCard tool={project.tool} onPickStep={() => chooseMode("step")} />
-                      <OneShotGuide tool={project.tool} />
-                    </>
-                  ) : undefined
+                buildPrompt={
+                  <>
+                    <BuildPromptCard tool={project.tool} target={buildTarget} />
+                    <BuildGuide tool={project.tool} target={buildTarget} />
+                  </>
                 }
                 onRetry={() => (tab === "prd" ? void generate("prd") : void generatePaidDocs())}
                 onRewrite={(target) => setRewrite({ kind: tab, target })}
@@ -607,25 +603,21 @@ function formatDate(iso: string) {
 type TocItem = { id: string; no: string; label: string };
 
 // 왼쪽 목차: PRD·CLAUDE.md 는 "## 섹션", 작업 단계는 단계 카드로 건너뛴다 (넓은 화면에서만)
-// 원샷 모드의 작업 단계 탭에는 단계 카드가 없어서 목차도 비운다.
 // 잠금 해제 전 PRD 는 잠긴 장을 자물쇠와 함께 흐리게 보여 준다 (누를 수 없음).
 function Toc({
   kind,
   doc,
   locked,
   lockedTitles,
-  oneShot,
 }: {
   kind: DocKind;
   doc: DocUi;
   locked: boolean;
   lockedTitles: string[];
-  oneShot: boolean;
 }) {
   const items = useMemo<TocItem[]>(() => {
     if (locked || !doc.content) return [];
     if (kind === "tasks") {
-      if (oneShot) return [];
       const parsed = parseTaskSteps(doc.content);
       if (parsed) {
         return parsed.steps.map((s) => ({
@@ -643,7 +635,7 @@ function Toc({
         label: parts?.rest ?? s.title.replace(/[*_`]/g, ""),
       };
     });
-  }, [kind, doc.content, locked, oneShot]);
+  }, [kind, doc.content, locked]);
   const activeId = useActiveId(items);
 
   return (
@@ -724,7 +716,7 @@ function DocPanel({
   projectId,
   unlocked,
   rewritesLeft,
-  oneShot,
+  buildPrompt,
   onRetry,
   onRewrite,
 }: {
@@ -733,8 +725,8 @@ function DocPanel({
   projectId: string;
   unlocked: boolean;
   rewritesLeft: number;
-  // 원샷 모드일 때 작업 단계 맨 위에 넣을 안내
-  oneShot?: React.ReactNode;
+  // 작업 단계 맨 위에 넣을 빌드 프롬프트와 가이드
+  buildPrompt: React.ReactNode;
   onRetry: () => void;
   onRewrite: (target: RewriteTarget) => void;
 }) {
@@ -802,7 +794,7 @@ function DocPanel({
           projectId={projectId}
           content={doc.content}
           onRewrite={canRewrite ? onRewrite : undefined}
-          oneShot={oneShot}
+          buildPrompt={buildPrompt}
         />
       ) : (
         <DocBody content={doc.content} onRewrite={canRewrite ? onRewrite : undefined} />

@@ -136,7 +136,7 @@ export function stepAnchor(n: number) {
   return `step-${n}`;
 }
 
-// 검은 프롬프트 상자 + 복사 버튼 (작업 단계 카드, 원샷 카드)
+// 검은 프롬프트 상자 + 복사 버튼 (빌드 프롬프트 카드)
 export function PromptBox({ text, fullHeight = false }: { text: string; fullHeight?: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -167,18 +167,18 @@ export function PromptBox({ text, fullHeight = false }: { text: string; fullHeig
   );
 }
 
-// 작업 단계: 단계별 카드 + 체크박스
-// oneShot 이 있으면(원샷 모드) 문서 제목과 그 안내만 보여 주고 단계 카드는 그리지 않는다. 단계는 받은 TASKS.md 에 그대로 있다.
+// 작업 단계: 빌드 프롬프트 + 단계 목록(목표·완료 확인·체크박스)
+// 만드는 건 빌드 프롬프트 하나로 하므로 단계마다의 프롬프트는 화면에 그리지 않는다. 받은 TASKS.md 에는 그대로 있다.
 export function TaskSteps({
   projectId,
   content,
   onRewrite,
-  oneShot,
+  buildPrompt,
 }: {
   projectId: string;
   content: string;
   onRewrite?: (target: RewriteTarget) => void;
-  oneShot?: React.ReactNode;
+  buildPrompt: React.ReactNode;
 }) {
   const parsed = useMemo(() => parseTaskSteps(content), [content]);
   const storageKey = `prd-builder:tasks:${projectId}`;
@@ -201,23 +201,29 @@ export function TaskSteps({
     writeChecks(storageKey, JSON.stringify(next));
   }
 
-  if (oneShot) {
-    const title = (parsed?.intro ?? content).split("\n").find((line) => /^#\s/.test(line));
+  if (!parsed) {
     return (
       <div>
-        {title && <Markdown>{title}</Markdown>}
-        {oneShot}
+        {buildPrompt}
+        <div className="mt-14">
+          <DocBody content={content} onRewrite={onRewrite} />
+        </div>
       </div>
     );
   }
 
-  if (!parsed) return <DocBody content={content} onRewrite={onRewrite} />;
-
   const total = parsed.steps.length;
   const doneCount = parsed.steps.filter((s) => checked.includes(s.number)).length;
+  // 머리말의 사용법은 "한 단계씩 붙여 넣기" 안내라 화면에는 제목만 보여 준다
+  const title = parsed.intro.split("\n").find((line) => /^#\s/.test(line));
   return (
     <div>
-      {parsed.intro && <Markdown className="[&_blockquote]:border-l-0 [&_blockquote]:pl-0">{parsed.intro}</Markdown>}
+      {title && <Markdown>{title}</Markdown>}
+      {buildPrompt}
+      <h2 className="mt-14 font-display text-[26px] font-light leading-[1.3] tracking-[-0.03em]">만드는 순서</h2>
+      <p className="mt-2 text-[14.5px] leading-[1.75] text-ink-2">
+        AI가 만들 단계예요. 다 만들어지면 &ldquo;완료 확인&rdquo;을 보고 직접 눌러 보며 체크하세요.
+      </p>
       <div className="mt-6 flex items-center gap-[18px]">
         <span className="mono-label shrink-0 text-muted-foreground">
           진행 {doneCount} / {total}
@@ -301,7 +307,6 @@ function StepCard({
             </label>
           </div>
         </div>
-        {step.prompt && <PromptBox text={step.prompt} />}
         {step.check && (
           <p className="mt-3.5 text-sm text-ink-2">
             <b className="font-semibold text-foreground">완료 확인</b> — {step.check}

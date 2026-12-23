@@ -62,6 +62,8 @@
    - 원샷이면 작업 단계 탭 맨 위에 `components/results/one-shot-card.tsx`: 안전장치 4개, 단계별 추천, 폴더 그림, 자동 완성 프롬프트(`lib/domain.ts` 의 `ONE_SHOT_PROMPT`, 사용자가 준 원문을 다듬은 것). 도구 이름·멈추는 법은 프로젝트의 도구(클로드 코드/커서/기타)에 맞춤.
    - 잠금 카드 혜택에 "한 번에 끝까지 만드는 원샷 프롬프트" 한 줄 추가.
    - 확인: 임시 견본 페이지로 잠김·단계별·원샷·커서 문구·새로고침 유지·390px 확인(로컬 로그인 없음). **배포 후 실제 계정으로 한 번 더 확인할 것.**
+   - **2026-12-23 변경:** 「단계별 | 원샷」을 없애고 빌드 프롬프트를 「Supabase | Cloudflare」 중에 고르게 바꿈. 프롬프트 원문은 `lib/domain.ts` 의 `BUILD_PROMPTS`, 화면은 `components/results/build-prompt.tsx`, 선택은 브라우저에 프로젝트별 기억(`prd-builder:build-target:{id}`, 기본 Supabase).
+   - 작업 단계 탭은 빌드 프롬프트 → 준비 가이드 → 만드는 순서(목표·완료 확인·체크·다시 쓰기) 순. 단계마다의 프롬프트는 화면에 없고, 받은 TASKS.md 에는 그대로 있다(문서 생성은 안 바꿈).
 9. 참고: Anthropic 콘솔에 월 사용 한도 걸기, 결제 열면 Vercel Pro 로 전환(Hobby 는 비상업용). 로그인 창의 supabase.co 주소를 없애려면 내 도메인 + Supabase Custom Domain(유료).
 10. **PRD 미리보기** (2026-10-28, 시안 `../design-mockup/prd-preview.html` 승인 후 적용, 마이그레이션 `20261028000000_prd_preview.sql`)
    - 인터뷰·PRD 생성은 무제한 무료(계정당 3개 제한 없앰). 잠금 해제 전에는 PRD 1~3장만 브라우저로 보낸다(`lib/domain.ts` `PRD_PREVIEW_SECTIONS`). 4장부터는 장 제목만 보내 목차·잠금 카드에 자물쇠로 보여 준다.
