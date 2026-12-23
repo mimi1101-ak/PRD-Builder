@@ -36,7 +36,11 @@ export const metadata: Metadata = {
   openGraph: OPEN_GRAPH_BASE,
   twitter: TWITTER_BASE,
   // 구글 서치 콘솔 사이트 소유 확인 (구글 로그인 브랜드 인증에 필요)
-  verification: { google: "QNvlDg01g5qZ-k-AqYKH7DMcGIs0PoLPEuT-viW9lXc" },
+  // 네이버 서치어드바이저 사이트 소유 확인
+  verification: {
+    google: "QNvlDg01g5qZ-k-AqYKH7DMcGIs0PoLPEuT-viW9lXc",
+    other: { "naver-site-verification": "69e2110f3b342f683ca083720ce292a4268d2188" },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
