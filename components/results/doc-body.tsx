@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { Check, Copy, PenLine } from "lucide-react";
+import { Check, Copy, Download, PenLine } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/markdown";
 import { parseTaskSteps, splitSections, type Section, type TaskStep } from "@/lib/markdown";
+import { DOC_FILES } from "@/lib/domain";
+import { downloadText } from "@/lib/download";
 import { cn } from "@/lib/utils";
 
 async function copyText(text: string, onDone: () => void) {
@@ -132,7 +134,7 @@ function writeChecks(key: string, value: string) {
   window.dispatchEvent(new Event(CHECKS_EVENT));
 }
 
-export function stepAnchor(n: number) {
+function stepAnchor(n: number) {
   return `step-${n}`;
 }
 
@@ -214,15 +216,20 @@ export function TaskSteps({
 
   const total = parsed.steps.length;
   const doneCount = parsed.steps.filter((s) => checked.includes(s.number)).length;
-  // 머리말의 사용법은 "한 단계씩 붙여 넣기" 안내라 화면에는 제목만 보여 준다
-  const title = parsed.intro.split("\n").find((line) => /^#\s/.test(line));
   return (
     <div>
-      {title && <Markdown>{title}</Markdown>}
       {buildPrompt}
-      <h2 className="mt-14 font-display text-[26px] font-light leading-[1.3] tracking-[-0.03em]">만드는 순서</h2>
+      <div className="mt-14 flex flex-wrap items-end justify-between gap-2">
+        <h2 className="font-display text-[26px] font-light leading-[1.3] tracking-[-0.03em]">만드는 순서</h2>
+        <div className="flex items-center gap-1">
+          <CopyButton text={content} />
+          <Button size="sm" variant="ghost" onClick={() => downloadText(DOC_FILES.tasks.name, content)}>
+            <Download /> TASKS.md
+          </Button>
+        </div>
+      </div>
       <p className="mt-2 text-[14.5px] leading-[1.75] text-ink-2">
-        AI가 만들 단계예요. 다 만들어지면 &ldquo;완료 확인&rdquo;을 보고 직접 눌러 보며 체크하세요.
+        AI가 만들 단계예요. zip 파일에 docs/TASKS.md로 함께 들어 있어요. 다 만들어지면 &ldquo;완료 확인&rdquo;을 보고 직접 눌러 보며 체크하세요.
       </p>
       <div className="mt-6 flex items-center gap-[18px]">
         <span className="mono-label shrink-0 text-muted-foreground">

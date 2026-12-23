@@ -1,6 +1,9 @@
+import { Check } from "lucide-react";
 import { CopyButton, PromptBox } from "@/components/results/doc-body";
 import {
   BUILD_PROMPTS,
+  BUILD_TARGETS,
+  BUILD_TARGET_DESCRIPTIONS,
   BUILD_TARGET_LABELS,
   SUPABASE_MCP_URL,
   toolName,
@@ -15,8 +18,16 @@ const FOLDER_TREE = `내-프로젝트/
     ├── PRD.md
     └── TASKS.md`;
 
-// 작업 단계 탭 맨 위의 빌드 프롬프트. "확인 없이 끝까지"가 겁나지 않게 안전장치를 함께 보여 준다.
-export function BuildPromptCard({ tool, target }: { tool: string; target: BuildTarget }) {
+// 프롬프트 탭 맨 위의 Supabase/Cloudflare 선택과 빌드 프롬프트. "확인 없이 끝까지"가 겁나지 않게 안전장치를 함께 보여 준다.
+export function BuildPromptCard({
+  tool,
+  target,
+  onTarget,
+}: {
+  tool: string;
+  target: BuildTarget;
+  onTarget: (next: BuildTarget) => void;
+}) {
   const safeguards = [
     {
       title: "언제든 멈출 수 있어요",
@@ -42,20 +53,55 @@ export function BuildPromptCard({ tool, target }: { tool: string; target: BuildT
   ];
 
   return (
-    <section
-      aria-labelledby="build-prompt-title"
-      className="mt-7 rounded-[20px] border border-foreground bg-background px-[18px] pb-5 pt-[22px] sm:px-7 sm:pb-[26px] sm:pt-7"
-    >
-      <p className="mono-label text-[10px] text-muted-foreground">Build prompt · {BUILD_TARGET_LABELS[target]}</p>
+    <section aria-labelledby="build-prompt-title">
       <h2
         id="build-prompt-title"
-        className="mt-2.5 break-keep font-display text-[26px] font-light leading-[1.3] tracking-[-0.03em]"
+        className="break-keep font-display text-[30px] font-light leading-[1.3] tracking-[-0.03em]"
       >
-        {BUILD_TARGET_LABELS[target]}로 끝까지 만들기
+        어디에 만들까요?
       </h2>
       <p className="mt-2 text-[14.5px] leading-[1.75] text-ink-2">
-        이 프롬프트 하나만 붙여 넣으면 돼요. 처음이면 아래 &ldquo;이렇게 넣으세요&rdquo;대로 준비를 먼저 해 주세요.
+        하나를 고르고 아래 프롬프트를 복사해 붙여 넣으세요. 처음이면 &ldquo;이렇게 넣으세요&rdquo;대로 준비를 먼저 해
+        주세요.
       </p>
+      <div role="group" aria-label="빌드 프롬프트 선택" className="mt-5 grid grid-cols-2 gap-2.5">
+        {BUILD_TARGETS.map((t) => {
+          const on = target === t;
+          return (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onTarget(t)}
+              className={cn(
+                "rounded-2xl border px-4 py-4 text-left sm:px-6 sm:py-5",
+                on ? "border-foreground bg-foreground text-background" : "border-line-strong bg-background hover:border-foreground",
+              )}
+            >
+              <span className="flex items-center justify-between gap-2 text-[18px] font-semibold tracking-[-0.02em] sm:text-[21px]">
+                {BUILD_TARGET_LABELS[t]}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-5 shrink-0 place-items-center rounded-full border",
+                    on ? "border-background bg-background text-foreground" : "border-line-strong",
+                  )}
+                >
+                  {on && <Check className="size-3" strokeWidth={3} />}
+                </span>
+              </span>
+              <span
+                className={cn(
+                  "mt-1.5 block break-keep text-[13px] leading-[1.6]",
+                  on ? "text-background/70" : "text-muted-foreground",
+                )}
+              >
+                {BUILD_TARGET_DESCRIPTIONS[t]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
       <PromptBox key={target} text={BUILD_PROMPTS[target]} fullHeight />
 
       <ul aria-label="안전장치" className="mt-[18px] grid gap-2 sm:grid-cols-2">

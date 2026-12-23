@@ -18,13 +18,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BlackHole } from "@/components/black-hole";
 import { Markdown, headingId, splitHeadingNumber } from "@/components/markdown";
 import { BuildGuide, BuildPromptCard } from "@/components/results/build-prompt";
-import { CopyButton, DocBody, TaskSteps, stepAnchor, type RewriteTarget } from "@/components/results/doc-body";
+import { CopyButton, DocBody, TaskSteps, type RewriteTarget } from "@/components/results/doc-body";
 import { LockedPreview, lockedChapterRange } from "@/components/results/locked-preview";
 import { RewriteDialog } from "@/components/results/rewrite-dialog";
 import {
-  BUILD_TARGETS,
-  BUILD_TARGET_DESCRIPTIONS,
-  BUILD_TARGET_LABELS,
   DOC_FILES,
   DOC_KINDS,
   DOC_LABELS,
@@ -36,7 +33,7 @@ import {
   type ProjectView,
 } from "@/lib/domain";
 import { downloadText, downloadZip, slugify } from "@/lib/download";
-import { parseTaskSteps, splitSections } from "@/lib/markdown";
+import { splitSections } from "@/lib/markdown";
 import { readJsonError, readNdjson } from "@/lib/ndjson";
 import { cn } from "@/lib/utils";
 import type { DocState } from "@/lib/projects";
@@ -71,6 +68,10 @@ type DocumentsResponse = {
   rewritesLeft: number;
   credits: number;
 };
+
+// 화면의 탭 순서. 작업 단계(TASKS.md)는 파일 탭으로 두지 않고 프롬프트 탭 아래쪽에 보여 준다.
+const TABS: DocKind[] = ["prd", "claude_md", "tasks"];
+const TAB_LABELS: Record<DocKind, string> = { prd: "PRD.md", claude_md: "CLAUDE.md", tasks: "프롬프트" };
 
 const STALE_LOCK_MS = 5.5 * 60 * 1000;
 
@@ -146,14 +147,6 @@ export function ResultView({
     subscribeTarget,
     () => readTarget(targetKey),
     () => "supabase" as BuildTarget,
-  );
-  // 고르면 그 프롬프트가 보이는 작업 단계 탭으로 간다
-  const chooseTarget = useCallback(
-    (next: BuildTarget) => {
-      writeTarget(targetKey, next);
-      setTab("tasks");
-    },
-    [targetKey],
   );
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [rewrite, setRewrite] = useState<{ kind: DocKind; target: RewriteTarget } | null>(null);
@@ -367,11 +360,11 @@ export function ResultView({
   const active = docs[tab];
   const activeFile = DOC_FILES[tab];
   const previewOnly = tab === "prd" && prdLocked.length > 0;
-  const showTools = active.status === "ready" && !isLocked(tab) && !previewOnly;
+  const showTools = tab !== "tasks" && active.status === "ready" && !isLocked(tab) && !previewOnly;
 
   function moveTab(e: React.KeyboardEvent, kind: DocKind) {
-    const i = DOC_KINDS.indexOf(kind);
-    const next = e.key === "ArrowRight" ? DOC_KINDS[(i + 1) % 3] : e.key === "ArrowLeft" ? DOC_KINDS[(i + 2) % 3] : null;
+    const i = TABS.indexOf(kind);
+    const next = e.key === "ArrowRight" ? TABS[(i + 1) % 3] : e.key === "ArrowLeft" ? TABS[(i + 2) % 3] : null;
     if (!next) return;
     e.preventDefault();
     setTab(next);
@@ -410,37 +403,14 @@ export function ResultView({
               </Button>
             )}
             <Button onClick={downloadAll} disabled={unlocked && !allReady}>
-              {unlocked ? <FileArchive /> : <Lock />}세 파일 한 번에 받기 (.zip)
+              {unlocked ? <FileArchive /> : <Lock />}파일 한 번에 받기 (.zip)
             </Button>
           </div>
         </div>
 
-        {unlocked && (
-          <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2.5">
-            <span className="mono-label text-[10px] text-ink-4">Build prompt</span>
-            <div role="group" aria-label="빌드 프롬프트 선택" className="inline-flex rounded-full border border-line-strong bg-background p-[3px]">
-              {BUILD_TARGETS.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={buildTarget === t}
-                  onClick={() => chooseTarget(t)}
-                  className={cn(
-                    "h-8 rounded-full px-4 text-[13.5px] text-muted-foreground transition-colors hover:text-foreground",
-                    buildTarget === t && "bg-foreground text-background hover:text-background",
-                  )}
-                >
-                  {BUILD_TARGET_LABELS[t]}
-                </button>
-              ))}
-            </div>
-            <span className="basis-full text-[13.5px] text-muted-foreground sm:basis-auto">{BUILD_TARGET_DESCRIPTIONS[buildTarget]}</span>
-          </div>
-        )}
-
-        <div className={cn("flex items-center gap-3 border-b", unlocked ? "mt-5" : "mt-11")}>
+        <div className="mt-11 flex items-center gap-3 border-b">
           <div role="tablist" aria-label="문서" className="flex gap-6 overflow-x-auto [scrollbar-width:none] sm:gap-8">
-            {DOC_KINDS.map((kind, i) => (
+            {TABS.map((kind, i) => (
               <button
                 key={kind}
                 id={`tab-${kind}`}
@@ -458,7 +428,7 @@ export function ResultView({
                 )}
               >
                 <span className="font-mono text-[10.5px]">{String(i + 1).padStart(2, "0")}</span>
-                {DOC_FILES[kind].name}
+                {TAB_LABELS[kind]}
                 {kind !== "prd" && !unlocked && <Lock className="size-3" />}
                 {docs[kind].status === "generating" && <Loader2 className="size-3 animate-spin" />}
               </button>
@@ -509,7 +479,11 @@ export function ResultView({
                 rewritesLeft={rewritesLeft}
                 buildPrompt={
                   <>
-                    <BuildPromptCard tool={project.tool} target={buildTarget} />
+                    <BuildPromptCard
+                      tool={project.tool}
+                      target={buildTarget}
+                      onTarget={(next) => writeTarget(targetKey, next)}
+                    />
                     <BuildGuide tool={project.tool} target={buildTarget} />
                   </>
                 }
@@ -602,7 +576,7 @@ function formatDate(iso: string) {
 
 type TocItem = { id: string; no: string; label: string };
 
-// 왼쪽 목차: PRD·CLAUDE.md 는 "## 섹션", 작업 단계는 단계 카드로 건너뛴다 (넓은 화면에서만)
+// 왼쪽 목차: PRD·CLAUDE.md 의 "## 섹션" (넓은 화면에서만). 프롬프트 탭에는 목차가 없다.
 // 잠금 해제 전 PRD 는 잠긴 장을 자물쇠와 함께 흐리게 보여 준다 (누를 수 없음).
 function Toc({
   kind,
@@ -616,17 +590,7 @@ function Toc({
   lockedTitles: string[];
 }) {
   const items = useMemo<TocItem[]>(() => {
-    if (locked || !doc.content) return [];
-    if (kind === "tasks") {
-      const parsed = parseTaskSteps(doc.content);
-      if (parsed) {
-        return parsed.steps.map((s) => ({
-          id: stepAnchor(s.number),
-          no: String(s.number).padStart(2, "0"),
-          label: s.title,
-        }));
-      }
-    }
+    if (locked || !doc.content || kind === "tasks") return [];
     return splitSections(doc.content).map((s, i) => {
       const parts = splitHeadingNumber(s.title.replace(/[*_`]/g, ""));
       return {
@@ -643,7 +607,7 @@ function Toc({
       {items.length + lockedTitles.length > 0 && (
         <>
           <span className="mono-label mb-3 block text-[10px] text-ink-4">
-            {kind === "tasks" ? `Steps · ${items.length}` : "Contents"}
+            Contents
           </span>
           <ul>
             {items.map((item) => (
@@ -785,10 +749,12 @@ function DocPanel({
   const canRewrite = unlocked && rewritesLeft > 0;
   return (
     <div>
-      <p className="mb-5 font-mono text-[11px] text-ink-4">
-        {kind === "claude_md" ? "프로젝트 폴더 맨 위에 CLAUDE.md 로 저장" : `프로젝트 폴더의 ${file.zipPath} 로 저장`}
-        {unlocked && ` · 다시 쓰기 ${rewritesLeftLabel(rewritesLeft)}`}
-      </p>
+      {kind !== "tasks" && (
+        <p className="mb-5 font-mono text-[11px] text-ink-4">
+          {kind === "claude_md" ? "프로젝트 폴더 맨 위에 CLAUDE.md 로 저장" : `프로젝트 폴더의 ${file.zipPath} 로 저장`}
+          {unlocked && ` · 다시 쓰기 ${rewritesLeftLabel(rewritesLeft)}`}
+        </p>
+      )}
       {kind === "tasks" ? (
         <TaskSteps
           projectId={projectId}

@@ -88,7 +88,7 @@ export function LockedPreview({
     ...(withPrd ? [{ label: prdPerk, meta: `${prdLocked.length} sections` }] : []),
     { label: "작업 단계 8~15개 + CLAUDE.md", meta: "2 files" },
     { label: "한 번에 끝까지 만드는 빌드 프롬프트", meta: "2종" },
-    { label: "세 파일 한 번에 받기", meta: ".zip" },
+    { label: "파일 한 번에 받기", meta: ".zip" },
     { label: "섹션 다시 쓰기", meta: `× ${REWRITES_PER_CREDIT}` },
   ];
   const description =
