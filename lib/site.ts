@@ -10,7 +10,7 @@ export const SITE_URL = productionHost
     : "http://localhost:3000";
 
 export const SITE_NAME = "dot.PRD";
-export const SITE_TITLE = "dot.PRD — 질문에 답하면 PRD가 완성돼요";
+export const SITE_TITLE = "PRD 작성 AI, 질문에 답하면 기획서 완성 | dot.PRD";
 export const SITE_DESCRIPTION =
   "아이디어 한 줄을 넣으면 질문 5~10개로 빈 곳을 채운 뒤, 클로드 코드에 바로 넣을 수 있는 PRD·작업 단계·CLAUDE.md를 만들어 드려요.";
 
